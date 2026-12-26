@@ -584,6 +584,16 @@
   .rpSep { width: 8px; }
   .rpSub { font-size: 11px; opacity: .65; line-height: 1.35; }
   #rpTip { font-size: 12px; opacity: .55; margin-top: 6px; }
+  #rushSkip { display: none; position: fixed; inset: 0; z-index: 95; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; box-sizing: border-box;
+    background: radial-gradient(ellipse at center, rgba(10,30,60,.88), rgba(0,0,8,.96)); color: #fff; font-family: 'Courier New', monospace; overflow: auto; }
+  .rskS { font-size: 15px; letter-spacing: 4px; color: #ff8a7a; }
+  .rskN { font-size: clamp(28px, 5vw, 48px); font-weight: bold; color: #ffd23a; text-shadow: 3px 3px #000; }
+  #rskGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; width: min(820px, 94vw); }
+  #rskGrid button { font: bold 15px 'Courier New', monospace; color: #fff; text-align: left; cursor: pointer; padding: 10px 12px; border-radius: 6px;
+    background: #23222a; border: 2px solid #5a6a9a; box-shadow: 0 4px 0 rgba(0,0,0,.5); }
+  #rskGrid button:hover { border-color: #ffd23a; transform: translateY(-2px); }
+  #rskGrid button small { display: block; font-weight: normal; font-size: 11px; opacity: .6; margin-top: 3px; }
+  #rskGrid button.cur { border-color: #ff8a7a; }
   #rushWin .panel { width: min(520px, 94vw); font-family: 'Courier New', monospace; border-color: #ffd23a; background: linear-gradient(180deg, #3a1a10, #1a0a08); }
   #rwTime { font-size: 54px; font-weight: bold; color: #ffd23a; text-shadow: 3px 3px #000; }
   #rwList { width: 100%; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
@@ -823,6 +833,8 @@
 <div id="rushHud"></div>
 <div id="rushPick"><div id="rpStage"></div><div id="rpName"></div><div id="rpWhere"></div><div id="rpStats"></div><div id="rpKits"></div>
   <div id="rpTip">Click a kit (or press 1, 2 or 3). Everything you had is swapped for it. Die and you pick again.</div></div>
+<div id="rushSkip"><div class="rskS">SECRET &middot; BOSS SELECT</div><div class="rskN">Skip to a boss</div><div id="rskGrid"></div>
+  <button class="mcBtn" id="rskClose" style="width:200px">Never mind</button></div>
 <div id="rushWin" class="modal"><div class="panel"><h2>&#9876; BOSS RUSH COMPLETE &#9876;</h2><div id="rwTime"></div><div id="rwSub"></div><div id="rwList"></div>
   <div style="display:flex;gap:10px"><button class="mcBtn" id="rwAgain" style="width:180px">Run it again</button><button class="mcBtn" id="rwTitle" style="width:180px">Title screen</button></div></div></div>
 <div id="codeModal" class="modal"><div class="panel" style="width:min(340px,94vw)">
@@ -15959,10 +15971,11 @@ function* rushVoidWorld() {                                             // the w
   baseWorld.set(world); baseMeta.set(meta);
   yield { pct: 1, msg: 'Done!' };
 }
-function rushStart() {
+function rushStart(from) {
+  from = from | 0;
   const entry = { id: 'bossrush-' + Date.now().toString(36), name: 'Boss Rush', seedText: 'BOSS RUSH', seed: seedFromText('BOSS RUSH'), size: WORLD_SIZES.small,
                   created: Date.now(), played: 0, mode: 'survival', bossRush: true };       // (never added to your world list, never saved)
-  Object.assign(RUSH, { on: true, stage: 0, phase: 'boot', clock: 0, deaths: 0, picks: [], splits: [] });
+  Object.assign(RUSH, { on: true, stage: from, phase: 'boot', clock: 0, deaths: 0, picks: [], splits: [], skipped: from > 0 });
   RA.cells = []; RA.key = null;
   hideModal('rushWin');
   playWorld(entry);
@@ -16025,7 +16038,7 @@ function rushHud(force) {
 }
 function updateRush(dt) {
   const st = RUSH_STAGES[RUSH.stage];
-  if (RUSH.phase === 'boot') { if (oceanGroup) oceanGroup.visible = false; rushOpenPicker(); return; }   // (no sea round the void)
+  if (RUSH.phase === 'boot') { if (oceanGroup) oceanGroup.visible = false; hardmode = !!st.hm; renderDebuffs(); rushOpenPicker(); return; }   // (no sea round the void)
   if (RUSH.phase === 'pick') return;
   RUSH.clock += dt;                                                     // (the clock only runs while you're actually playing)
   rushHud();
@@ -16079,11 +16092,11 @@ function rushVictory() {
   RUSH.phase = 'won';
   if (controls.isLocked) controls.unlock();
   hidePause();
-  const best = rushBest(), total = RUSH.clock, isBest = !best || total < best.t;
+  const best = rushBest(), total = RUSH.clock, isBest = !RUSH.skipped && (!best || total < best.t);
   if (isBest) try { localStorage.setItem('tacocraft_rush_best', JSON.stringify({ t: total, d: RUSH.deaths, at: Date.now() })); } catch (e) {}
   $('rwTime').textContent = rushFmt(total);
-  $('rwSub').textContent = (RUSH.deaths ? RUSH.deaths + (RUSH.deaths === 1 ? ' death' : ' deaths') : 'Deathless!') + (isBest ? '  \u00b7  NEW BEST!' : '  \u00b7  Best: ' + rushFmt(best.t));
-  $('rwList').innerHTML = RUSH_STAGES.map((s, i) => '<div><span>' + s.name + '</span><i>' + (RUSH.picks[i] || '') + '</i><b>' + rushFmt(RUSH.splits[i] || 0) + '</b></div>').join('');
+  $('rwSub').textContent = (RUSH.deaths ? RUSH.deaths + (RUSH.deaths === 1 ? ' death' : ' deaths') : 'Deathless!') + (RUSH.skipped ? '  \u00b7  (bosses skipped: not counted)' : isBest ? '  \u00b7  NEW BEST!' : '  \u00b7  Best: ' + rushFmt(best.t));
+  $('rwList').innerHTML = RUSH_STAGES.map((s, i) => RUSH.picks[i] === undefined ? '' : '<div><span>' + s.name + '</span><i>' + (RUSH.picks[i] || '') + '</i><b>' + rushFmt(RUSH.splits[i] || 0) + '</b></div>').join('');
   showModal('rushWin');
   rushRefreshTitle();
 }
@@ -16091,11 +16104,56 @@ function rushRefreshTitle() {
   const b = rushBest(), el = $('btnRushBest');
   if (el) el.textContent = b ? 'Best: ' + rushFmt(b.t) + (b.d ? ' (' + b.d + ' deaths)' : ' (deathless)') : '13 bosses \u00b7 pick a kit for each';
 }
-$('btnRush').addEventListener('click', rushStart);
-$('rwAgain').addEventListener('click', () => { hideModal('rushWin'); rushEnd(); showTitle(); rushStart(); });
+// ----- SECRET: type AWESOMESAUCEPROFESSIONALSKIT anywhere (title screen or mid-rush) to open the boss select and skip to any boss.
+// A run that skipped doesn't count for the best time.
+const RUSH_CODE = 'AWESOMESAUCEPROFESSIONALSKIT';
+let rushCodeBuf = '', rushSkipOpen = false;
+document.addEventListener('keydown', e => {
+  if (!/^[a-zA-Z]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+  rushCodeBuf = (rushCodeBuf + e.key.toUpperCase()).slice(-RUSH_CODE.length);
+  if (rushCodeBuf === RUSH_CODE) { rushCodeBuf = ''; e.preventDefault(); e.stopPropagation(); rushOpenSkip(); }   // (the last T mustn't open the chat)
+}, true);
+function rushOpenSkip() {
+  if (gameState === 'loading' || dead || rushSkipOpen) return;
+  if (RUSH.on && (RUSH.phase === 'boot' || RUSH.phase === 'won')) return;
+  if (inventoryOpen) closeInventory(false);                            // (typing the code may have opened a menu or two)
+  if (miniOpen) closeMini(false);
+  rushSkipOpen = true; rushPickOpen = true;                            // (rushPickOpen keeps the pause menu from popping up underneath)
+  if (controls.isLocked) controls.unlock();
+  hidePause(); $('rushPick').style.display = 'none';
+  const grid = $('rskGrid'); grid.innerHTML = '';
+  RUSH_STAGES.forEach((st, i) => {
+    const b = document.createElement('button');
+    if (RUSH.on && i === RUSH.stage) b.className = 'cur';
+    b.innerHTML = (i + 1) + '. ' + st.name + '<small>' + ARENAS[st.key].name + '</small>';
+    b.addEventListener('click', () => rushSkipTo(i));
+    grid.appendChild(b);
+  });
+  $('rushSkip').style.display = 'flex';
+}
+function rushCloseSkip() {
+  rushSkipOpen = false; $('rushSkip').style.display = 'none';
+  if (!RUSH.on) { rushPickOpen = false; return; }
+  if (RUSH.phase === 'pick') { $('rushPick').style.display = 'flex'; return; }   // (back to the kit choice it was showing)
+  rushPickOpen = false; showPause('Boss Rush', 'Click anywhere to carry on');
+}
+function rushSkipTo(i) {
+  rushSkipOpen = false; $('rushSkip').style.display = 'none';
+  if (!RUSH.on) { rushStart(i); return; }                               // (from the title screen: a new rush that starts at that boss)
+  RUSH.skipped = true;
+  RUSH.stage = i; hardmode = !!RUSH_STAGES[i].hm; renderDebuffs();    // (Hardmode from the Twins on, just as if you'd beaten the Wall)
+  slimeGodsDead = false;
+  rushOpenPicker();
+}
+$('rskClose').addEventListener('click', rushCloseSkip);
+document.addEventListener('keydown', e => {                             // while the kit choice or the boss select is up, keys don't reach the game
+  if (rushPickOpen) e.stopPropagation();                                // (typing the code there mustn't open the inventory, the chat or the map)
+}, true);
+$('btnRush').addEventListener('click', () => rushStart(0));
+$('rwAgain').addEventListener('click', () => { hideModal('rushWin'); rushEnd(); showTitle(); rushStart(0); });
 $('rwTitle').addEventListener('click', () => { hideModal('rushWin'); rushEnd(); showTitle(); });
 document.addEventListener('keydown', e => {                             // 1 / 2 / 3 pick a kit
-  if (!rushPickOpen) return;
+  if (!rushPickOpen || rushSkipOpen) return;
   const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
   if (n !== undefined) { e.preventDefault(); e.stopPropagation(); rushChoose(n); }
 }, true);

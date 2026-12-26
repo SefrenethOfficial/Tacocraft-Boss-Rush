@@ -17,6 +17,15 @@ The main game is at https://github.com/SefrenethOfficial/tacocraft.
 - Beat all 13 and you get your total time, the time for each boss and the kit you used. Your best time is shown on the title button.
 - The clock only runs while you are playing, not while you are choosing a kit or loading.
 
+## Secret: skip to any boss
+
+Type **AWESOMESAUCEPROFESSIONALSKIT** on your keyboard, on the title screen or during a rush. A boss select comes up:
+
+- On the title screen, the boss you pick starts a new rush from that boss.
+- During a rush, it jumps straight to that boss's kit choice.
+
+A run that skipped any bosses doesn't count for the best time.
+
 ## The arenas
 
 The rush world is an empty void. Each boss has its own floating arena. You **can't break the arena** (explosions don't break it either), and **falling off into the void kills you**. Normal monsters and the Taco never show up.
