@@ -4,7 +4,7 @@ Every TACOCRAFT boss, one after another, in one run. Before each fight you pick 
 
 **Play:** https://sefrenethofficial.github.io/Tacocraft-Boss-Rush/ (turn on GitHub Pages for `main` in the repo settings first)
 
-The main game is at https://github.com/SefrenethOfficial/tacocraft.
+The main game is at https://github.com/SefrenethOfficial/Tacocraft.
 
 ## How it works
 
