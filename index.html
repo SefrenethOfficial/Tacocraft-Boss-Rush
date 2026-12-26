@@ -5056,6 +5056,7 @@ function inUndergroundJungle(x, y, z) {            // is this point inside that 
 
 function* generateWorld() {
   const W = WORLD_WIDTH, D = WORLD_DEPTH, H = WORLD_HEIGHT;
+  if (RUSH.on) { yield* rushVoidWorld(); return; }      // Boss Rush: an empty void (the arenas are built later)
   const noise = makeNoise(mulberry32(WORLD_SEED));
   jungleMap.fill(0); ugFloor.fill(0); ugCeil.fill(0);
   const rnd = mulberry32(WORLD_SEED + 101);                 // seeded randomness for caves, entrances and ravines
@@ -10235,6 +10236,7 @@ const REQUIRES = {
 };
 // Returns null if you CAN mine this block right now, otherwise the reason (an empty string = say nothing).
 function cantMineReason(type) {
+  if (RUSH.on) return '';                                 // (Boss Rush arenas can't be broken)
   if (type === B.BEDROCK || type === B.LAVA || type === B.WATER) return '';
   if (type === B.ALTAR) return hotbar[selectedSlot] === I.PWNHAMMER ? null : 'Only a Pwnhammer can smash a Demon Altar.';   // (the Wall of Flesh drops one)
   if (type === B.CALTAR) return 'The Corruption Altar cannot be broken.';
@@ -10759,6 +10761,7 @@ function decayGrassBelow(x, y, z) {
 
 // BREAKING: stop drawing the block, mark the cell as air, then reveal any buried neighbours.
 function breakBlock(x, y, z) {
+  if (RUSH.on) return;                                    // (nor blown up)
   const here0 = world[cellIndex(x, y, z)];
   achMined(here0);                                                                    // (achievements: Timber!!, Ooh! Shiny!, China, Heart Breaker)
   if (here0 === B.BENCH_A || here0 === B.BENCH_B) {      // a bench is two blocks: breaking one half breaks the other half too
@@ -13513,6 +13516,7 @@ function residentRoom(h) {
 }
 // the residents appear when you're near their house (like the Taco)
 function ensureTownNpcs() {
+  if (RUSH.on) return;
   if (NET.mode === 'client' || inCorruption || inCyber || gameState !== 'playing') return;
   for (const k of TOWN_KINDS) {
     const h = TOWN.residents[k], has = mobs.filter(m => m.kind === k);
@@ -13530,6 +13534,7 @@ const TACO_PRICE = 15;                                   // coins for one Health
 const TACO_LINES = ['Hola, amigo! Fresh out of the shell and ready to deal.', 'Coins for bottles, bottles for coins! That is the Taco way.',
   'Careful in Hell... I hear the demons carry little dolls of me. Weird, right?', 'Hard shell, soft heart. Want a Health Bottle?', 'One crunchy bargain coming up!'];
 function ensureTaco() {
+  if (RUSH.on) { mobs.filter(m => m.kind === 'taco').forEach(removeMob); return; }   // (no Taco in a Boss Rush)
   if (NET.mode === 'client' || inCorruption || inCyber || gameState !== 'playing') return;
   const wall = mobs.some(m => m.kind === 'wof');          // the Taco is gone while the Wall of Flesh lives (its curse took him)
   const has = mobs.some(m => m.kind === 'taco');
@@ -15465,6 +15470,7 @@ function useTopsyOrb() {
 
 // Pick a world from the list
 function playWorld(entry) {
+  if (oceanGroup) oceanGroup.visible = !entry.bossRush;   // (no sea round a Boss Rush void)
   creative = entry.mode === 'creative'; flying = false;
   document.body.classList.toggle('creative', creative);
   hideModal('worlds'); hideModal('newWorld');
@@ -15703,7 +15709,7 @@ function openNewWorld() {
  *  with a fresh kit choice; beat them all and your time goes on the board.
  *  Nothing here is saved to a world or to your character: the rush world is thrown away when you leave it.
  * ===================================================================== */
-const RUSH = { on: false, stage: 0, phase: 'idle', wait: 0, clock: 0, deaths: 0, picks: [], splits: [], seen: false, fightT: 0, stageStart: 0, padDone: false, padY: 0 };
+const RUSH = { on: false, stage: 0, phase: 'idle', wait: 0, clock: 0, deaths: 0, picks: [], splits: [], seen: false, fightT: 0, stageStart: 0 };
 let rushPickOpen = false;
 const ARM = b => [b, b + 1, b + 2];                                    // a full armour set from its first id (helmet, chestplate, leggings)
 const K = (name, blurb, hot, armor, relics) => ({ name, blurb, hot, armor, relics });
@@ -15711,67 +15717,67 @@ const MELEE = '#ff8a5a', RANGED = '#7ad0ff', MAGIC = '#c88aff';
 // Each stage: where it is fought (dim 0 home / 1 Corruption / 2 Hotter Hell; arena), which mobs count as "the boss",
 // your health for it (Life Crystals, Life Fruit, Mana Crystals), its healing potions, and three kits.
 const RUSH_STAGES = [
-  { key: 'eye', name: 'Eye of Cthulhu', dim: 0, arena: 'surface', where: 'The surface, at night', kinds: ['cthulhu'], life: 5, mana: 2, pot: [I.HEALTH_BOTTLE, 6],
+  { key: 'eye', name: 'Eye of Cthulhu', dim: 0, where: 'The Watching Disc: a stone eye floating in the void', kinds: ['cthulhu'], life: 5, mana: 2, pot: [I.HEALTH_BOTTLE, 6],
     spawn() { rushNear('cthulhu', 15, 9); },                    // (spawnMob shows the "has awoken!" banner itself)
     kits: [K('Knight', 'A bright sword and gold plate.', [[I.STARBURST]], ARM(156), [I.HERMES]),
            K('Gunslinger', 'Musket for big hits, Handgun for the dash phase.', [[I.MUSKET], [I.HANDGUN], [I.MUSKET_BALL, 300]], ARM(153), [I.HERMES, I.CLOUD_BOTTLE]),
            K('Apprentice', 'Homing missiles and a water spray.', [[I.MAGIC_MISSILE], [I.AQUA_SCEPTER]], ARM(150), [I.MANA_FLOWER, I.CLOUD_BOTTLE])] },
-  { key: 'eater', name: 'Eater of Worlds', dim: 0, arena: 'surface', where: 'The surface, at night', kinds: ['eater'], life: 8, mana: 3, pot: [I.HEALTH_BOTTLE, 8],
+  { key: 'eater', name: 'Eater of Worlds', dim: 0, where: 'The Ebon Islands: five islands and thin bridges', kinds: ['eater'], life: 8, mana: 3, pot: [I.HEALTH_BOTTLE, 8],
     spawn() { rushNear('eater', 22, -6); banner('Eater of Worlds has awoken!', '#ff5ad0'); },
     kits: [K('Knight', 'Demonite edge and a spiked flail for the long body.', [[I.DEMONITE_SWORD], [I.BALL_O_HURT]], ARM(174), [I.HERMES, I.CLOUD_BOTTLE]),
            K('Gunslinger', 'Guns and grenades: blow the worm to bits.', [[I.HANDGUN], [I.MUSKET], [I.GRENADE, 20], [I.MUSKET_BALL, 400]], ARM(159), [I.HERMES, I.CLOUD_BOTTLE]),
            K('Mage', 'Vilethorn fans and missiles, half-price mana.', [[I.VILETHORN], [I.MAGIC_MISSILE]], ARM(156), [I.BAND_STARPOWER, I.MANA_FLOWER])] },
-  { key: 'skeletron', name: 'Skeletron', dim: 0, arena: 'surface', where: 'The surface, at night', kinds: ['skeletron'], life: 10, mana: 4, pot: [I.HEALTH_BOTTLE, 10],
+  { key: 'skeletron', name: 'Skeletron', dim: 0, where: 'The Dungeon Cross: dungeon brick over the void', kinds: ['skeletron'], life: 10, mana: 4, pot: [I.HEALTH_BOTTLE, 10],
     spawn() { summonSkeletron(); },
     kits: [K('Knight', 'Shadow Sword up close, Blue Moon from range.', [[I.SHADOW_SWORD], [I.BLUE_MOON]], ARM(177), [I.HERMES, I.CLOUD_BOTTLE, I.HORSESHOE]),
            K('Gunslinger', 'Shoot the hands, then the head.', [[I.HANDGUN], [I.MUSKET], [I.GRENADE, 30], [I.MUSKET_BALL, 500]], ARM(174), [I.HERMES, I.CLOUD_BOTTLE, I.HORSESHOE]),
            K('Mage', 'Thorns, water and missiles.', [[I.VILETHORN], [I.AQUA_SCEPTER], [I.MAGIC_MISSILE]], ARM(159), [I.BAND_STARPOWER, I.MANA_FLOWER, I.CLOUD_BOTTLE])] },
-  { key: 'wof', name: 'Wall of Flesh', dim: 0, arena: 'hell', where: 'The Underworld: the Wall comes from the side, keep running!', kinds: ['wof'], life: 15, mana: 5, pot: [I.HEALTH_BOTTLE, 12],
+  { key: 'wof', name: 'Wall of Flesh', dim: 0, where: 'The Hell Bridge: the Wall comes down the bridge, keep running and shooting', kinds: ['wof'], life: 15, mana: 5, pot: [I.HEALTH_BOTTLE, 12],
     spawn() { summonWall(); },
     kits: [K('Knight', 'Molten blade, Valor and Muramasa. Cut the eyes.', [[I.MOLTEN_SWORD], [I.VALOR], [I.MURAMASA]], ARM(220), [I.HERMES, I.CLOUD_BOTTLE, I.COBALT_SHIELD, I.HORSESHOE]),
            K('Gunslinger', 'Minishark: hold right-click and back-pedal.', [[I.MINISHARK], [I.HANDGUN], [I.MUSKET_BALL, 999]], ARM(177), [I.HERMES, I.CLOUD_BOTTLE, I.HORSESHOE, I.COBALT_SHIELD]),
            K('Mage', 'Water Bolt bounces down the hall.', [[I.WATER_BOLT], [I.MAGIC_MISSILE], [I.AQUA_SCEPTER]], ARM(177), [I.BAND_STARPOWER, I.MANA_FLOWER, I.HERMES, I.CLOUD_BOTTLE])] },
-  { key: 'twins', name: 'The Twins', dim: 0, arena: 'surface', where: 'The surface, at night (Hardmode now!)', kinds: ['retinazer', 'spazmatism'], life: 15, fruit: 1, mana: 5, hm: true, pot: [I.BETTER_HEALTH, 12],
+  { key: 'twins', name: 'The Twins', dim: 0, where: 'The Twin Halo: a ring with a hole in the middle (Hardmode now!)', kinds: ['retinazer', 'spazmatism'], life: 15, fruit: 1, mana: 5, hm: true, pot: [I.BETTER_HEALTH, 12],
     spawn() { const r = rushNear('retinazer', 18, 10, true); pairTwin(r); banner('The Twins have awoken!'); sfx('boom', { rate: 0.6, vol: 0.7 }); },
     kits: [K('Knight', 'Mythril, Breaker Blade and the Firecracker whip.', [[I.MYTHRIL_SWORD], [I.BREAKER_BLADE], [I.FIRECRACKER]], ARM(220), [I.BAT_WINGS, I.HERMES, I.COBALT_SHIELD, I.HORSESHOE]),
            K('Gunslinger', 'Assault Rifle bursts, a Minishark and a Sniper.', [[I.ASSAULT_RIFLE], [I.MINISHARK], [I.SNIPER_RIFLE], [I.MUSKET_BALL, 999]], ARM(220), [I.BAT_WINGS, I.HERMES, I.HORSESHOE, I.COBALT_SHIELD]),
            K('Mage', 'Piercing Magic Rifle bolts.', [[I.MAGIC_RIFLE], [I.WATER_BOLT]], ARM(220), [I.BAT_WINGS, I.BAND_STARPOWER, I.MANA_FLOWER, I.HERMES])] },
-  { key: 'destroyer', name: 'The Destroyer', dim: 0, arena: 'surface', where: 'The surface, at night', kinds: ['destroyer'], life: 15, fruit: 2, mana: 5, hm: true, pot: [I.BETTER_HEALTH, 12],
+  { key: 'destroyer', name: 'The Destroyer', dim: 0, where: 'The Iron Grid: mind the holes', kinds: ['destroyer'], life: 15, fruit: 2, mana: 5, hm: true, pot: [I.BETTER_HEALTH, 12],
     spawn() { summonDestroyerNow(); },
     kits: [K('Knight', 'Titanium and the Breaker Blade: chop segments.', [[I.TITANIUM_SWORD], [I.BREAKER_BLADE], [I.FIRECRACKER]], ARM(220), [I.SKELETON_WINGS, I.HERMES, I.COBALT_SHIELD, I.HORSESHOE]),
            K('Gunslinger', 'Machine Gun spray hits every segment.', [[I.MACHINE_GUN], [I.ASSAULT_RIFLE], [I.GRENADE, 30], [I.MUSKET_BALL, 999]], ARM(220), [I.SKELETON_WINGS, I.HERMES, I.HORSESHOE, I.COBALT_SHIELD]),
            K('Mage', 'Magic Rifle pierces right down its body.', [[I.MAGIC_RIFLE], [I.WATER_BOLT], [I.AQUA_SCEPTER]], ARM(220), [I.SKELETON_WINGS, I.BAND_STARPOWER, I.MANA_FLOWER, I.HERMES])] },
-  { key: 'prime', name: 'Skeletron Prime', dim: 0, arena: 'surface', where: 'The surface, at night', kinds: ['prime'], life: 15, fruit: 3, mana: 5, hm: true, pot: [I.BETTER_HEALTH, 14],
+  { key: 'prime', name: 'Skeletron Prime', dim: 0, where: 'The Scrapyard: pillars to hide behind', kinds: ['prime'], life: 15, fruit: 3, mana: 5, hm: true, pot: [I.BETTER_HEALTH, 14],
     spawn() { summonPrimeNow(); banner('Skeletron Prime has awoken!'); },
     kits: [K('Paladin', 'Hallowed plate, Titanium and the Firecracker.', [[I.TITANIUM_SWORD], [I.FIRECRACKER], [I.BREAKER_BLADE]], ARM(516), [I.SKELETON_WINGS, I.HERMES, I.COBALT_SHIELD, I.HORSESHOE]),
            K('Sharpshooter', 'MLG Sniper for the head, Machine Gun for the arms.', [[I.MACHINE_GUN], [I.MLG_SNIPER], [I.ASSAULT_RIFLE], [I.MUSKET_BALL, 999]], ARM(516), [I.SKELETON_WINGS, I.HERMES, I.HORSESHOE, I.COBALT_SHIELD]),
            K('Mage', 'Rifle, Water Bolt and homing missiles.', [[I.MAGIC_RIFLE], [I.WATER_BOLT], [I.MAGIC_MISSILE]], ARM(516), [I.SKELETON_WINGS, I.BAND_STARPOWER, I.MANA_FLOWER, I.HERMES])] },
-  { key: 'plantera', name: 'Silk Squid', dim: 0, arena: 'surface', where: 'The surface, at night', kinds: ['plantera'], life: 15, fruit: 4, mana: 5, hm: true, pot: [I.GREATER_HEALING, 12],
+  { key: 'plantera', name: 'Silk Squid', dim: 0, where: 'The Canopy: jungle islands at different heights', kinds: ['plantera'], life: 15, fruit: 4, mana: 5, hm: true, pot: [I.GREATER_HEALING, 12],
     spawn() { const a = Math.random() * 6.28; summonPlantera(player.x + Math.cos(a) * 14, player.y + 4, player.z + Math.sin(a) * 14); },
     kits: [K('Paladin', 'Excalibur and Night\'s Edge.', [[I.EXCALIBUR], [I.NIGHTS_EDGE]], ARM(516), [I.SKELETON_WINGS, I.HERMES, I.COBALT_SHIELD, I.REGEN_BAND, I.HORSESHOE]),
            K('Demolitionist', 'Bullets AND rockets.', [[I.MINISHARK], [I.MACHINE_GUN], [I.GRENADE_LAUNCHER], [I.ROCKET_I, 100], [I.MUSKET_BALL, 999]], ARM(516), [I.SKELETON_WINGS, I.HERMES, I.COBALT_SHIELD, I.HORSESHOE, I.REGEN_BAND]),
            K('Mage', 'Magic Rifle and Water Bolt, mana for days.', [[I.MAGIC_RIFLE], [I.WATER_BOLT], [I.AQUA_SCEPTER]], ARM(516), [I.SKELETON_WINGS, I.BAND_STARPOWER, I.MANA_FLOWER, I.HERMES, I.COBALT_SHIELD])] },
-  { key: 'golem', name: 'Golem', dim: 0, arena: 'surface', where: 'The surface, at night (it won\'t enrage outside the Temple here)', kinds: ['golem'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 12],
-    spawn() { const x = player.x + 1, z = player.z + 12; spawnMob('golem', x, groundTop(x, player.y + 10, z), z); sfx('boom', { rate: 0.4, vol: 1 }); },
+  { key: 'golem', name: 'Golem', dim: 0, where: 'The Lihzahrd Altar: a temple floor in the sky', kinds: ['golem'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 12],
+    spawn() { const x = player.x + 1, z = player.z - 13; spawnMob('golem', x, ARENAS.golem.y + 1, z); sfx('boom', { rate: 0.4, vol: 1 }); },
     kits: [K('Jungle Knight', 'Seedler and Flower Pow, with a quadruple jump.', [[I.SEEDLER], [I.FLOWER_POW]], ARM(516), [I.SKELETON_WINGS, I.TABI, I.COBALT_SHIELD, I.REGEN_BAND, I.SHROOMBLOOM]),
            K('Gunslinger', 'Venus Magnum and a Grenade Launcher.', [[I.VENUS_MAGNUM], [I.GRENADE_LAUNCHER], [I.ROCKET_I, 150], [I.MUSKET_BALL, 999]], ARM(516), [I.SKELETON_WINGS, I.TABI, I.COBALT_SHIELD, I.HORSESHOE, I.HERMES]),
            K('Druid', 'Leaves, nettles, wasps and two Pygmies.', [[I.LEAF_BLOWER], [I.NETTLE_BURST], [I.WASP_GUN], [I.PYGMY_STAFF]], ARM(516), [I.SKELETON_WINGS, I.BAND_STARPOWER, I.MANA_FLOWER, I.TABI, I.COBALT_SHIELD])] },
-  { key: 'mechaflesh', name: 'Mechaflesh', dim: 2, arena: 'cyber', where: 'Hotter Hell: the wall sweeps the hall, run and shoot the cores', kinds: ['mechaflesh'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 15],
+  { key: 'mechaflesh', name: 'Mechaflesh', dim: 2, where: 'The Scorched Causeway (Hotter Hell): the wall sweeps the bridge, shoot the cores', kinds: ['mechaflesh'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 15],
     spawn() { summonMechaflesh(); },
     kits: [K('Berserker', 'Possessed Hatchet and the Golem Fist.', [[I.POSSESSED_HATCHET], [I.GOLEM_FIST]], ARM(516), [I.SKELETON_WINGS, I.TABI, I.COBALT_SHIELD, I.REGEN_BAND, I.HERMES]),
            K('Gunslinger', 'Exploding Stynger bolts and the Venus Magnum.', [[I.STYNGER], [I.VENUS_MAGNUM], [I.MUSKET_BALL, 999]], ARM(516), [I.SKELETON_WINGS, I.TABI, I.COBALT_SHIELD, I.HORSESHOE, I.HERMES]),
            K('Mage', 'Heat Ray beam, Leaf Blower and the Vulgar Flower.', [[I.HEAT_RAY], [I.LEAF_BLOWER], [I.VULGAR_FLOWER]], ARM(516), [I.SKELETON_WINGS, I.BAND_STARPOWER, I.MANA_FLOWER, I.TABI, I.COBALT_SHIELD])] },
-  { key: 'scourge', name: 'Desert Scourge', dim: 0, arena: 'surface', where: 'Back home on the surface: it swims through the ground', kinds: ['scourge'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 15],
-    spawn() { const a = Math.random() * 6.28, x = player.x + Math.cos(a) * 24, z = player.z + Math.sin(a) * 24; spawnMob('scourge', x, groundTop(x, player.y + 10, z) - 8, z); sfx('boom', { rate: 0.4, vol: 0.8 }); },
+  { key: 'scourge', name: 'Desert Scourge', dim: 0, where: 'The Sand Mesa: it swims through the sand', kinds: ['scourge'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 15],
+    spawn() { const a = Math.random() * 6.28, x = player.x + Math.cos(a) * 16, z = player.z + Math.sin(a) * 16; spawnMob('scourge', x, ARENAS.scourge.y - 8, z); sfx('boom', { rate: 0.4, vol: 0.8 }); },
     kits: [K('Hellblade', 'Hell\'s Rein and the Ember Blade, in Scorchflesh.', [[I.HELLS_REIN], [I.GLITCH_BLADE]], ARM(583), [I.SYNTH_WINGS, I.FIREWALL, I.OVERCLOCK, I.TABI, I.COBALT_SHIELD]),
            K('Gunslinger', 'Stynger, Venus Magnum and rockets.', [[I.STYNGER], [I.VENUS_MAGNUM], [I.GRENADE_LAUNCHER], [I.ROCKET_I, 150], [I.MUSKET_BALL, 999]], ARM(583), [I.SYNTH_WINGS, I.FIREWALL, I.OVERCLOCK, I.TABI, I.HORSESHOE]),
            K('Pyromancer', 'Magma Blaster stream and the Heat Ray.', [[I.BYTE_BLASTER], [I.HEAT_RAY]], ARM(583), [I.SYNTH_WINGS, I.FIREWALL, I.BAND_STARPOWER, I.MANA_FLOWER, I.TABI])] },
-  { key: 'hivemind', name: 'Hive Mind', dim: 1, arena: 'corrupt', where: 'The Corruption. It can\'t be hurt: SURVIVE until the song ends (4½ minutes)', kinds: ['hivemind'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 20],
+  { key: 'hivemind', name: 'Hive Mind', dim: 1, where: 'The Rot Pits (Corruption): it can\'t be hurt, SURVIVE until the song ends (4½ minutes)', kinds: ['hivemind'], life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 20],
     spawn() { spawnMob('hivemind', player.x + 13, player.y + 8, player.z); const au = music.audio('hivemind'); if (au) try { au.currentTime = 0; } catch (e) {} showHint('You can\'t hurt it. SURVIVE until the song ends!'); },
     kits: [K('Sprinter', 'Dash, quadruple jump, run fast and fly.', [[I.TIDECALLER]], ARM(583), [I.SYNTH_WINGS, I.TABI, I.SHROOMBLOOM, I.OVERCLOCK, I.HERMES]),
            K('Bulwark', 'Take the hits: shields, regeneration and Ironskin.', [[I.SANDBLASTER], [I.MUSKET_BALL, 200], [I.IRONSKIN_POTION, 6]], ARM(583), [I.SYNTH_WINGS, I.FIREWALL, I.COBALT_SHIELD, I.REGEN_BAND, I.HORSESHOE]),
            K('Balanced', 'A bit of both.', [[I.PEARL_STAFF]], ARM(583), [I.SYNTH_WINGS, I.FIREWALL, I.TABI, I.COBALT_SHIELD, I.OVERCLOCK])] },
-  { key: 'slimegods', name: 'The Slime Gods', dim: 1, arena: 'corrupt', where: 'The Corruption: two Masochists and the untouchable Slime God', kinds: ['ebonmaso', 'crimmaso', 'slimegod'], flag: () => slimeGodsDead, life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 20],
+  { key: 'slimegods', name: 'The Slime Gods', dim: 1, where: 'The Gel Basin (Corruption): two Masochists and the untouchable Slime God', kinds: ['ebonmaso', 'crimmaso', 'slimegod'], flag: () => slimeGodsDead, life: 15, fruit: 5, mana: 5, hm: true, pot: [I.GREATER_HEALING, 20],
     spawn() { summonSlimeGods(); },
     kits: [K('Hivebreaker', 'Hive Splitter and Tidecaller.', [[I.HIVE_SPLITTER], [I.TIDECALLER]], ARM(583), [I.SYNTH_WINGS, I.ROTTEN_BRAIN, I.SCOURGE_FANG, I.FIREWALL, I.TABI]),
            K('Gunslinger', 'Rot Repeater and Sandblaster.', [[I.ROT_REPEATER], [I.SANDBLASTER], [I.MUSKET_BALL, 999]], ARM(583), [I.SYNTH_WINGS, I.ROTTEN_BRAIN, I.SCOURGE_FANG, I.FIREWALL, I.TABI]),
@@ -15790,43 +15796,136 @@ function rushNear(kind, dist, up, quiet) {
   return spawnMob(kind, x, Math.max(4, Math.min(WORLD_HEIGHT - 6, player.y + up)), z, quiet);
 }
 
-// The arena at home: a flat 45 x 45 grass field round the spawn (trees and hills cleared away), built once per run
-function rushPad() {
-  const set = (x, y, z, t) => {
-    if (x < 2 || z < 2 || x >= WORLD_WIDTH - 2 || z >= WORLD_DEPTH - 2 || y < 1 || y >= WORLD_HEIGHT - 1) return;
-    const i = cellIndex(x, y, z);
-    if (world[i] === t) return;
-    if (world[i] !== AIR) removeInstance(x, y, z);                  // (take the old block out of the drawn world BEFORE changing it)
-    world[i] = t; meta[i] = 0; chests.delete(i);
-    if (t !== AIR) addInstance(x, y, z);
-  };
-  const SKIP = t => t === AIR || LEAFY.has(t) || PLANTS.has(t) || t === B.LOG;
-  const sx = Math.round(spawnX), sz = Math.round(spawnZ);
-  let by = WORLD_HEIGHT - 2;
-  while (by > 2 && SKIP(world[cellIndex(sx, by, sz)])) by--;
-  if (world[cellIndex(sx, by, sz)] === B.WATER) by++;              // (a spawn by a lake: build the field just above the water)
-  const R = 22;
-  for (let x = sx - R; x <= sx + R; x++) for (let z = sz - R; z <= sz + R; z++) {
-    for (let y = by + 1; y <= Math.min(WORLD_HEIGHT - 2, by + 30); y++) if (world[cellIndex(x, y, z)] !== AIR) set(x, y, z, AIR);
-    set(x, by, z, B.GRASS);
-    for (let y = by - 1; y > Math.max(1, by - 30); y--) { const t = world[cellIndex(x, y, z)]; if (t !== AIR && t !== B.WATER && !PLANTS.has(t) && !LEAFY.has(t)) break; set(x, y, z, B.DIRT); }
-  }
-  RUSH.padY = by;
+// ----- THE ARENAS: the rush world is an empty void, and each boss gets its own floating arena in the middle of it -----
+// You can't break (or blast) the arena, and falling off the edge into the void kills you. Each arena is built from a few
+// shapes (discs, rings, boxes) and torn down again before the next one goes up.
+const RA = { cells: [], key: null };                                   // the blocks of the arena that is up now, and whose it is
+const SKY_Y = SURFACE_BASE + 8, HALL_Y = LAVA_LEVEL + 4;                 // floor height up in the sky / down at Hell's height (where the Walls live)
+function raSet(x, y, z, t) {                                           // put one arena block (and remember it, so it can be cleared)
+  if (x < 2 || z < 2 || x >= WORLD_WIDTH - 2 || z >= WORLD_DEPTH - 2 || y < 1 || y >= WORLD_HEIGHT - 1) return;
+  const i = cellIndex(x, y, z);
+  if (world[i] === t) return;
+  if (world[i] !== AIR) removeInstance(x, y, z);                       // (out of the drawn world BEFORE the type changes)
+  world[i] = t; meta[i] = 0;
+  if (t !== AIR) { addInstance(x, y, z); RA.cells.push(i); }
 }
-// Where you stand for a stage (when you are already in the right dimension)
-function rushPlace(st) {
-  const W = WORLD_WIDTH, D = WORLD_DEPTH;
-  if (st.arena === 'surface') arriveAt(Math.round(spawnX), RUSH.padY + 1, Math.round(spawnZ));
-  else if (st.arena === 'hell' || st.arena === 'cyber') arriveAt(W / 2, LAVA_LEVEL + 6, D / 2);
-  else { player.x = corruptAltar.x + 2; player.z = corruptAltar.z; player.y = corruptAltar.y + 0.01; }
+function raClear() {
+  for (const i of RA.cells) if (world[i] !== AIR) {
+    const x = i % WORLD_WIDTH, z = Math.floor(i / WORLD_WIDTH) % WORLD_DEPTH, y = Math.floor(i / (WORLD_WIDTH * WORLD_DEPTH));
+    removeInstance(x, y, z); world[i] = AIR; meta[i] = 0;
+  }
+  RA.cells = []; RA.key = null;
+}
+// Shapes. pick(x, z, d) chooses the block for each column (d = distance from the centre), so floors can have patterns.
+function raDisc(cx, cz, y, r, pick, thick = 1, r0 = -1) {
+  for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++) {
+    const d = Math.hypot(x - cx, z - cz); if (d > r || d < r0) continue;
+    const t = typeof pick === 'function' ? pick(x, z, d) : pick; if (t === null) continue;
+    for (let k = 0; k < thick; k++) raSet(x, y - k, z, t);
+  }
+}
+function raBox(x0, x1, z0, z1, y, pick, thick = 1) {
+  for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+    const t = typeof pick === 'function' ? pick(x, z) : pick; if (t === null) continue;
+    for (let k = 0; k < thick; k++) raSet(x, y - k, z, t);
+  }
+}
+function raPillar(x, z, y0, h, t, cap) { for (let k = 0; k < h; k++) raSet(x, y0 + k, z, t); if (cap) raSet(x, y0 + h, z, cap); }
+const raRing = (cx, cz, n, r) => Array.from({ length: n }, (_, k) => [Math.round(cx + Math.cos(k / n * 6.2832) * r), Math.round(cz + Math.sin(k / n * 6.2832) * r)]);
+// Each arena: build() puts it up round (C, C); spawn = where you start (relative to the centre); y = the floor; killY = fall below this and you die.
+const ARENAS = {
+  eye: { name: 'The Watching Disc', y: SKY_Y, build(c, y) {               // a stone disc with a giant eye set into the floor, glowing posts round it
+    raDisc(c, c, y, 19, (x, z, d) => d < 2.2 ? B.OBSIDIAN : d < 4.5 ? B.MUD : d < 7.5 ? B.SNOW : d > 17.6 ? B.GRASS : ((x + z) & 1 ? B.STONE : B.COBBLE), 2);
+    for (const [x, z] of raRing(c, c, 8, 16)) raPillar(x, z, y + 1, 3, B.COBBLE, B.GLOW);
+  } },
+  eater: { name: 'The Ebon Islands', y: SKY_Y, build(c, y) {             // five corrupt islands joined by thin bridges
+    const isl = [[0, 0, 8], [21, 0, 6], [-21, 0, 6], [0, 21, 6], [0, -21, 6]];
+    for (const [dx, dz, r] of isl) {
+      raDisc(c + dx, c + dz, y, r, (x, z, d) => d > r - 1.2 ? B.CGRASS : (x * 7 + z * 3) % 11 === 0 ? B.DEMONITE_ORE : B.EBONSTONE, 3);
+      raDisc(c + dx, c + dz, y - 3, r - 2.5, B.EBONSTONE, 2);                // (a rough rocky underside)
+    }
+    raBox(c + 7, c + 15, c - 1, c + 1, y, B.EBONSTONE); raBox(c - 15, c - 7, c - 1, c + 1, y, B.EBONSTONE);
+    raBox(c - 1, c + 1, c + 7, c + 15, y, B.EBONSTONE); raBox(c - 1, c + 1, c - 15, c - 7, y, B.EBONSTONE);
+    for (const [dx, dz] of [[21, 0], [-21, 0], [0, 21], [0, -21]]) raPillar(c + dx, c + dz, y + 1, 2, B.EBONSTONE, B.GLOW);
+  } },
+  skeletron: { name: 'The Dungeon Cross', y: SKY_Y, build(c, y) {        // a cross of dungeon brick with bookshelf pillars and lamps
+    raBox(c - 8, c + 8, c - 8, c + 8, y, (x, z) => (x + z) % 4 === 0 ? B.COBBLE : B.DBRICK, 2);
+    raBox(c - 26, c + 26, c - 3, c + 3, y, B.DBRICK, 2); raBox(c - 3, c + 3, c - 26, c + 26, y, B.DBRICK, 2);
+    for (const [x, z] of [[c - 8, c - 8], [c + 8, c - 8], [c - 8, c + 8], [c + 8, c + 8]]) raPillar(x, z, y + 1, 4, B.BOOKSHELF, B.GLOW);
+    for (const s of [-26, 26]) { raPillar(c + s, c, y + 1, 2, B.DBRICK, B.GLOW); raPillar(c, c + s, y + 1, 2, B.DBRICK, B.GLOW); }
+  } },
+  wof: { name: 'The Hell Bridge', y: HALL_Y, long: true, build(c, y) {    // an obsidian bridge the whole length of the world: the Wall comes from one end
+    raBox(4, WORLD_WIDTH - 5, c - 4, c + 4, y, (x, z) => Math.abs(z - c) === 4 ? B.ASH : (x % 6 === 0 ? B.ASH : B.OBSIDIAN), 2);
+    for (let x = 8; x < WORLD_WIDTH - 5; x += 14) { raPillar(x, c - 4, y + 1, 2, B.OBSIDIAN, B.GLOW); raPillar(x, c + 4, y + 1, 2, B.OBSIDIAN, B.GLOW); }
+  } },
+  twins: { name: 'The Twin Halo', y: SKY_Y, build(c, y) {                // a hallowed ring with a hole down the middle: don't fall through
+    raDisc(c, c, y, 21, (x, z, d) => d > 19.6 || d < 7.4 ? B.AGRASS : (Math.atan2(z - c, x - c) > 0 ? B.PEARLSTONE : B.GRANITE), 2, 6);
+    for (const [x, z] of raRing(c, c, 6, 13.5)) raPillar(x, z, y + 1, 1, B.PEARLSTONE, B.GLOW);
+  } },
+  destroyer: { name: 'The Iron Grid', y: SKY_Y, build(c, y) {            // a big metal grid with holes at the crossings
+    raBox(c - 21, c + 21, c - 21, c + 21, y, (x, z) => {
+      const gx = (x - c + 21) % 7, gz = (z - c + 21) % 7;
+      if (gx >= 3 && gx <= 4 && gz >= 3 && gz <= 4 && Math.abs(x - c) > 4 && Math.abs(z - c) > 4) return null;     // a 2 x 2 hole (none near the middle)
+      return gx === 0 || gz === 0 ? B.GRANITE : B.STONE;
+    });
+    for (const [x, z] of [[c - 21, c - 21], [c + 21, c - 21], [c - 21, c + 21], [c + 21, c + 21]]) raPillar(x, z, y + 1, 3, B.GRANITE, B.GLOW);
+  } },
+  prime: { name: 'The Scrapyard', y: SKY_Y, build(c, y) {                // a square yard with scrap pillars to hide behind
+    raBox(c - 19, c + 19, c - 19, c + 19, y, (x, z) => (x * 13 + z * 7) % 9 === 0 ? B.PLATINUM_ORE : (x * 5 + z * 11) % 13 === 0 ? B.TUNGSTEN_ORE : B.COBBLE, 2);
+    for (const [x, z, h] of [[-11, -6, 3], [9, -12, 4], [12, 8, 3], [-7, 12, 5], [-14, 4, 2], [3, 3, 2], [14, -2, 2], [-3, -14, 3]]) {
+      raPillar(c + x, c + z, y + 1, h, B.GRANITE, B.GLOW); raPillar(c + x + 1, c + z, y + 1, h - 1, B.STONE);
+    }
+  } },
+  plantera: { name: 'The Canopy', y: SKY_Y, build(c, y) {                // jungle islands at three heights, with leafy trees
+    const isl = [[0, 0, 0, 9], [17, 6, 4, 5], [-16, 9, 3, 5], [5, -18, 6, 5], [-12, -13, 7, 4], [15, -12, 2, 4], [-3, 19, 5, 4]];
+    for (const [dx, dz, up, r] of isl) {
+      raDisc(c + dx, c + dz, y + up, r, B.JGRASS); raDisc(c + dx, c + dz, y + up - 1, r - 1, B.MUD, 2);
+      if (r >= 5) { const tx = c + dx + 2, tz = c + dz - 1; raPillar(tx, tz, y + up + 1, 4, B.LOG); raDisc(tx, tz, y + up + 5, 2.6, B.JLEAVES, 1); raDisc(tx, tz, y + up + 6, 1.6, B.JLEAVES, 1); }
+    }
+    for (const [x, z] of raRing(c, c, 4, 7)) raSet(x, y + 1, z, B.GLOW);
+  } },
+  golem: { name: 'The Lihzahrd Altar', y: SKY_Y, build(c, y) {           // a temple floor with low walls and its altar in the middle
+    raBox(c - 17, c + 17, c - 17, c + 17, y, (x, z) => (Math.abs(x - c) + Math.abs(z - c)) % 6 === 0 ? B.COBBLE : B.LIHZ_BRICK, 2);
+    raBox(c - 17, c + 17, c - 17, c + 17, y + 1, (x, z) => (Math.abs(x - c) === 17 || Math.abs(z - c) === 17) && Math.abs(x - c) > 3 && Math.abs(z - c) > 3 ? B.LIHZ_BRICK : null);
+    raSet(c, y + 1, c - 3, B.LIHZ_ALTAR);
+    for (const [x, z] of [[c - 17, c - 17], [c + 17, c - 17], [c - 17, c + 17], [c + 17, c + 17]]) raPillar(x, z, y + 2, 2, B.LIHZ_BRICK, B.GLOW);
+  } },
+  mechaflesh: { name: 'The Scorched Causeway', y: HALL_Y, long: true, build(c, y) {   // Hotter Hell's bridge: the wall sweeps the whole length
+    raBox(4, WORLD_WIDTH - 5, c - 5, c + 5, y, (x, z) => Math.abs(z - c) === 5 ? B.CYBER_ROCK : (x % 8 === 0 ? B.CYBER_ORE : B.CYBER_BRICK), 2);
+    for (let x = 10; x < WORLD_WIDTH - 5; x += 16) { raPillar(x, c - 5, y + 1, 3, B.CYBER_BRICK, B.GLOW); raPillar(x, c + 5, y + 1, 3, B.CYBER_BRICK, B.GLOW); }
+  } },
+  scourge: { name: 'The Sand Mesa', y: SKY_Y, build(c, y) {              // a thick floating mesa of sand (it swims through it) with palm trees
+    raDisc(c, c, y, 22, (x, z, d) => (x * 3 + z * 5) % 17 === 0 ? B.GRANITE : B.SAND, 5);
+    raDisc(c, c, y - 5, 16, B.SAND, 3); raDisc(c, c, y - 8, 9, B.GRANITE, 2);
+    for (const [dx, dz] of [[-12, -8], [13, 6], [-4, 15], [9, -14]]) { raPillar(c + dx, c + dz, y + 1, 5, B.PALM_LOG); raDisc(c + dx, c + dz, y + 6, 2.4, B.PALM_LEAVES, 1); }
+  } },
+  hivemind: { name: 'The Rot Pits', y: SKY_Y, build(c, y) {              // a wide rotten plateau with pits to the void (4½ minutes to survive here)
+    const pits = [[9, 8], [-11, 5], [3, -13], [-6, -9], [14, -6], [-2, 15]];
+    raDisc(c, c, y, 23, (x, z, d) => pits.some(([px, pz]) => Math.hypot(x - c - px, z - c - pz) < 2.3) ? null : d > 21.6 ? B.CGRASS : (x + 2 * z) % 9 === 0 ? B.EBONITE_ORE : B.EBONSTONE, 2);
+    for (const [x, z] of raRing(c, c, 10, 20)) raPillar(x, z, y + 1, 2, B.EBONSTONE, B.GLOW);
+  } },
+  slimegods: { name: 'The Gel Basin', y: SKY_Y, build(c, y) {            // a big round basin with a raised rim (the Masochists bounce about in it)
+    raDisc(c, c, y, 25, (x, z, d) => d < 4 ? B.GLOW : ((Math.floor(d / 4) & 1) ? B.CSAND : B.EBONSTONE), 2);
+    raDisc(c, c, y + 1, 25, (x, z, d) => d > 24 ? B.EBONSTONE : null);
+    for (const [x, z] of raRing(c, c, 12, 24.5)) raSet(x, y + 2, z, B.GLOW);
+  } },
+};
+function raBuild(st) {                                                 // put up this stage's arena (if it isn't up already)
+  if (RA.key === st.key) return;
+  raClear();
+  const A = ARENAS[st.key], c = Math.floor(WORLD_WIDTH / 2);
+  A.build(c, A.y);
+  RA.key = st.key;
+  streamChunks(Infinity, c, c);                                        // (draw it straight away)
+}
+function rushPlace(st) {                                               // stand in the middle of the arena (a few blocks off for the long bridges)
+  const A = ARENAS[st.key], c = Math.floor(WORLD_WIDTH / 2);
+  player.x = c + 0.5; player.z = c + 0.5 + (A.long ? 0 : 5); player.y = A.y + 1.01;
   player.velY = 0; player.onGround = false; airMaxY = player.y;
   camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
+  camera.rotation.set(0, A.long ? Math.PI / 2 : 0, 0);
 }
-function rushSpot(st) {                                                 // where travelTo should drop you
-  if (st.arena === 'surface') return { x: Math.round(spawnX), y: RUSH.padY + 1, z: Math.round(spawnZ), yaw: 0 };
-  if (st.arena === 'cyber' || st.arena === 'hell') return { x: WORLD_WIDTH / 2, y: LAVA_LEVEL + 6, z: WORLD_DEPTH / 2, yaw: Math.PI / 2 };
-  return null;                                                          // (the Corruption: next to its altar)
-}
+const rushKillY = st => ARENAS[st.key].y - 16;                          // below the arena: the void
 
 // Hand over a kit: everything you had goes, the kit's things go in the hotbar, armour and relic slots, and your health is set for the stage
 function rushGiveKit(st, kit) {
@@ -15849,15 +15948,29 @@ function rushGiveKit(st, kit) {
 }
 
 // ----- The flow: boot -> pick -> (travel) -> count -> fight -> cleared -> pick ... -> victory -----
+function* rushVoidWorld() {                                             // the world generator's Boss Rush version: nothing but air
+  yield { pct: 0.5, msg: 'Opening the void...' };
+  jungleMap.fill(0); ugFloor.fill(0); ugCeil.fill(0);
+  if (DUNGEON.group) { scene.remove(DUNGEON.group); DUNGEON.group = null; }
+  DUNGEON.built = false; DUNGEON.cells = []; DUNGEON.chestCells = []; DUNGEON.swingers = [];
+  TEMPLE.built = false; TEMPLE.door = []; TEMPLE.cells = []; TEMPLE.altar = null;
+  spawnX = WORLD_WIDTH / 2; spawnZ = WORLD_DEPTH / 2;
+  Object.assign(corruptAltar, { x: WORLD_WIDTH / 2, y: SKY_Y, z: WORLD_DEPTH / 2 });
+  baseWorld.set(world); baseMeta.set(meta);
+  yield { pct: 1, msg: 'Done!' };
+}
 function rushStart() {
   const entry = { id: 'bossrush-' + Date.now().toString(36), name: 'Boss Rush', seedText: 'BOSS RUSH', seed: seedFromText('BOSS RUSH'), size: WORLD_SIZES.small,
                   created: Date.now(), played: 0, mode: 'survival', bossRush: true };       // (never added to your world list, never saved)
-  Object.assign(RUSH, { on: true, stage: 0, phase: 'boot', clock: 0, deaths: 0, picks: [], splits: [], padDone: false });
+  Object.assign(RUSH, { on: true, stage: 0, phase: 'boot', clock: 0, deaths: 0, picks: [], splits: [] });
+  RA.cells = []; RA.key = null;
   hideModal('rushWin');
   playWorld(entry);
 }
 function rushEnd() {                                                    // left the rush (quit, or back to the title after winning)
   RUSH.on = false; RUSH.phase = 'idle'; $('deathQuit').innerHTML = 'Save &amp; Quit';
+  RA.cells = []; RA.key = null;                         // (the last arena stays up behind the title screen)
+  inCorruption = inCyber = false;
   rushClosePicker(); $('rushHud').style.display = 'none';
 }
 function rushOpenPicker() {
@@ -15896,8 +16009,8 @@ function rushChoose(i) {
   rushGiveKit(st, kit);
   timeOfDay = 0.75; computeDaylight(); wasNight = true; bloodMoon = false; eclipse = false;      // (always the dead of night)
   slimeGodsDead = false;
-  if (curDim() !== st.dim) { RUSH.phase = 'travel'; travelTo(st.dim, rushSpot(st)); return; }   // (travelTo shows its own "click to continue")
-  rushPlace(st);
+  inCorruption = st.dim === 1; inCyber = st.dim === 2;                // (no travelling: the void just takes on that dimension's sky, music and rules)
+  raBuild(st); rushPlace(st);
   RUSH.phase = 'count'; RUSH.wait = 3.99;
   showPause(st.name, 'Click anywhere to start the fight');
   if (!fallbackMode) controls.lock();
@@ -15912,14 +16025,15 @@ function rushHud(force) {
 }
 function updateRush(dt) {
   const st = RUSH_STAGES[RUSH.stage];
-  if (RUSH.phase === 'boot') { if (!RUSH.padDone) { rushPad(); RUSH.padDone = true; } rushOpenPicker(); return; }
+  if (RUSH.phase === 'boot') { if (oceanGroup) oceanGroup.visible = false; rushOpenPicker(); return; }   // (no sea round the void)
   if (RUSH.phase === 'pick') return;
   RUSH.clock += dt;                                                     // (the clock only runs while you're actually playing)
   rushHud();
-  if (RUSH.phase === 'travel') {                                       // just arrived in the stage's dimension
-    if (!travelling && curDim() === st.dim) { rushPlace(st); RUSH.phase = 'count'; RUSH.wait = 3.99; }
-    return;
+  if ((RUSH.phase === 'count' || RUSH.phase === 'fight') && player.y < rushKillY(st) && !dead) {   // fell off: the void takes you
+    deathNote = 'You fell into the void.'; health = 0; renderHearts(); die(); return;
   }
+  if (RUSH.phase === 'fight') for (const m of mobs)                     // a boss that walks or hops (Golem, the Masochists) fell off: put it back
+    if (st.kinds.includes(m.kind) && !m.type.noclip && m.y < rushKillY(st)) { m.x = Math.floor(WORLD_WIDTH / 2) + 0.5; m.z = m.x; m.y = ARENAS[st.key].y + 8; m.vy = 0; }
   if (RUSH.phase === 'count') {
     const was = Math.ceil(RUSH.wait); RUSH.wait -= dt; const now = Math.ceil(RUSH.wait);
     if (now !== was && now > 0) {                                       // 3... 2... 1... in the big banner (not in the chat)
@@ -17542,7 +17656,7 @@ function animateCyberCatalyst(m) {
 let cyCatT = 0;
 const CAT_KINDS = ['cyberheart', 'cyberheart', 'cyberliver', 'cyberlung', 'cyberbrain', 'cybereye'];
 function updateCyberCatalysts(dt) {
-  if (!inCyber || NET.mode === 'client' || (cyCatT -= dt) > 0) return;
+  if (!inCyber || RUSH.on || NET.mode === 'client' || (cyCatT -= dt) > 0) return;
   cyCatT = 1.5;
   const cats = mobs.filter(m => m.type.cyberCat);
   for (const c of cats) if (Math.hypot(c.x - player.x, c.z - player.z) > 80) removeMob(c);
@@ -18721,6 +18835,7 @@ function updateSwimmer(m, dt, T, chasing, dx, dy, dz, d2, d3) {
 }
 // Arapaima appear in the underground jungle's water in Hardmode, when you are under the jungle
 function trySpawnArapaima(dt) {
+  if (RUSH.on) return;
   if (!hardmode || (inCorruption || inCyber) || Math.random() > dt * 0.6) return;
   const px = Math.round(player.x), pz = Math.round(player.z), W = WORLD_WIDTH;
   if (px < 2 || pz < 2 || px >= W - 2 || pz >= WORLD_DEPTH - 2 || !jungleMap[pz * W + px]) return;
@@ -18782,6 +18897,7 @@ function animateDerpling(m) {
 }
 // Wyverns appear when you climb above the clouds in Hardmode (one at a time)
 function trySpawnWyvern(dt) {
+  if (RUSH.on) return;
   if (!hardmode || (inCorruption || inCyber) || player.y < CLOUD_Y - 4 || mobs.some(q => q.kind === 'wyvern')) return;
   if (Math.random() > dt * 0.12) return;                                             // roughly every 8 seconds up there
   const a = Math.random() * 6.28;
@@ -20547,7 +20663,7 @@ function summonWall() {
   if (dir === 1 && !okRight && okLeft) dir = -1; else if (dir === -1 && !okLeft && okRight) dir = 1;
   const x0 = dir > 0 ? 4 : W - 5;
   mobs.filter(q => q.kind === 'taco').forEach(removeMob);
-  chatAdd('The Taco cried out "AY CARAMBA!" and vanished in a puff of salsa.', { color: '#ff7070' });
+  if (!RUSH.on) chatAdd('The Taco cried out "AY CARAMBA!" and vanished in a puff of salsa.', { color: '#ff7070' });   // (there's no Taco in a Boss Rush)
   const w = spawnMob('wof', x0, 0, 0);
   w.dir = dir; w.startDelay = 6; w.fz = player.z; w.fy = Math.max(LAVA_LEVEL + 4, player.y);
   w.group.position.z = 0;
@@ -21842,7 +21958,7 @@ function updateMobs(dt) {
     fireFromView(95, { dmg: 13, grav: 0, color: '#ffd27a', size: 0.11 }, 0.014); startSwing();
   }
   updateBurns(dt);
-  if (inCorruption && hiveDead && !eboniteSpread && gameState === 'playing' && NET.mode !== 'client') spreadEbonite();   // (also for worlds that beat the Hive Mind before Ebonite existed)
+  if (inCorruption && hiveDead && !eboniteSpread && !RUSH.on && gameState === 'playing' && NET.mode !== 'client') spreadEbonite();   // (also for worlds that beat the Hive Mind before Ebonite existed)
   updateDungeon(dt); updateTemple(dt); updateRam(dt); updateViz(dt); updateHiveBullets(dt); updateCyberCatalysts(dt); updateRifts(dt); updateReins(dt);
   if (rightHeld && (controls.isLocked || fallbackMode) && AUTO_FIRE.has(hotbar[selectedSlot]) && shootCd <= 0 && !inventoryOpen && !dialogOpen && !dead && gameState === 'playing') useHeldWeapon();   // hold right-click to keep firing
   if (NET.mode === 'client') { netUpdatePuppets(dt); touchCactus(); touchThorns(); touchHellstone(); updateShots(dt); updateBossBar(); return; }   // a friend: the host runs the enemies, we only draw them

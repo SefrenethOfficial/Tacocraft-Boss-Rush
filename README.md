@@ -8,7 +8,7 @@ The main game is at https://github.com/SefrenethOfficial/tacocraft.
 
 ## How it works
 
-- Press **BOSS RUSH** on the title screen. A fresh world is made just for the run. It is never saved, and it never touches your worlds or your character's items.
+- Press **BOSS RUSH** on the title screen. A fresh void world is made just for the run. It is never saved, and it never touches your worlds or your character's items.
 - Before every boss a kit screen comes up. Click a kit, or press **1**, **2** or **3**.
   - Everything you are carrying is swapped for that kit: weapons, ammo, armour, relics and healing potions.
   - Your Life Crystals, Life Fruit and Mana are set to fit that point of the game.
@@ -16,25 +16,26 @@ The main game is at https://github.com/SefrenethOfficial/tacocraft.
 - **Die** and you go back to the kit screen for the same boss, so you can try a different kit.
 - Beat all 13 and you get your total time, the time for each boss and the kit you used. Your best time is shown on the title button.
 - The clock only runs while you are playing, not while you are choosing a kit or loading.
-- Normal monsters don't spawn during a rush.
 
-## The bosses
+## The arenas
 
-| # | Boss | Where |
+The rush world is an empty void. Each boss has its own floating arena. You **can't break the arena** (explosions don't break it either), and **falling off into the void kills you**. Normal monsters and the Taco never show up.
+
+| # | Boss | Arena |
 |---|------|-------|
-| 1 | Eye of Cthulhu | Surface arena (a flat field at the spawn, always at night) |
-| 2 | Eater of Worlds | Surface arena |
-| 3 | Skeletron | Surface arena |
-| 4 | Wall of Flesh | The Underworld (full strength, whatever the world size) |
-| 5 | The Twins | Surface arena. The world is in Hardmode from here on |
-| 6 | The Destroyer | Surface arena |
-| 7 | Skeletron Prime | Surface arena |
-| 8 | Silk Squid | Surface arena (it doesn't enrage outside the jungle here) |
-| 9 | Golem | Surface arena (it doesn't enrage outside the Temple here) |
-| 10 | Mechaflesh | Hotter Hell |
-| 11 | Desert Scourge | Surface arena |
-| 12 | Hive Mind | The Corruption. It can't be hurt: survive until its song ends (about 4½ minutes) |
-| 13 | The Slime Gods | The Corruption |
+| 1 | Eye of Cthulhu | The Watching Disc: a stone disc with a giant eye set into the floor |
+| 2 | Eater of Worlds | The Ebon Islands: five corrupt islands joined by thin bridges |
+| 3 | Skeletron | The Dungeon Cross: dungeon brick with bookshelf pillars |
+| 4 | Wall of Flesh | The Hell Bridge: an obsidian bridge the length of the world. The Wall comes down it |
+| 5 | The Twins | The Twin Halo: a ring with a hole in the middle. Hardmode from here on |
+| 6 | The Destroyer | The Iron Grid: a metal grid with holes at the crossings |
+| 7 | Skeletron Prime | The Scrapyard: a square yard with pillars to hide behind |
+| 8 | Silk Squid | The Canopy: jungle islands at different heights |
+| 9 | Golem | The Lihzahrd Altar: a temple floor in the sky |
+| 10 | Mechaflesh | The Scorched Causeway (Hotter Hell): the wall sweeps the bridge |
+| 11 | Desert Scourge | The Sand Mesa: a thick floating mesa it swims through |
+| 12 | Hive Mind | The Rot Pits (Corruption): survive until its song ends (about 4½ minutes), and mind the pits |
+| 13 | The Slime Gods | The Gel Basin (Corruption): a big round basin with a raised rim |
 
 ## The kits
 
