@@ -16046,7 +16046,10 @@ function updateRush(dt) {
     deathNote = 'You fell into the void.'; health = 0; renderHearts(); die(); return;
   }
   if (RUSH.phase === 'fight') for (const m of mobs)                     // a boss that walks or hops (Golem, the Masochists) fell off: put it back
-    if (st.kinds.includes(m.kind) && !m.type.noclip && m.y < rushKillY(st)) { m.x = Math.floor(WORLD_WIDTH / 2) + 0.5; m.z = m.x; m.y = ARENAS[st.key].y + 8; m.vy = 0; }
+    if (st.kinds.includes(m.kind) && !m.type.noTarget && m.y < rushKillY(st) - (m.type.noclip ? 20 : 0)) {   // (fliers and worms get some room below first)
+      if (m.type.noclip) { m.y = ARENAS[st.key].y - 6; m.vy = Math.abs(m.vy || 0); }                  // a worm that dived too deep: bring it back up under the arena
+      else { m.x = Math.floor(WORLD_WIDTH / 2) + 0.5; m.z = m.x; m.y = ARENAS[st.key].y + 8; m.vy = 0; }
+    }
   if (RUSH.phase === 'count') {
     const was = Math.ceil(RUSH.wait); RUSH.wait -= dt; const now = Math.ceil(RUSH.wait);
     if (now !== was && now > 0) {                                       // 3... 2... 1... in the big banner (not in the chat)
@@ -20509,10 +20512,13 @@ function groundTop(x, y, z) {                          // y of the first open sp
   const bx = Math.round(x), bz = Math.round(z);
   for (let yy = Math.min(WORLD_HEIGHT - 2, Math.floor(y) + 8); yy > 1; yy--) {
     const t = blockAt(bx, yy - 1, bz);
-    if (t !== AIR && t !== B.WATER && !PLANTS.has(t) && !LEAFY.has(t)) return yy;
+    if (t !== AIR && t !== B.WATER && !PLANTS.has(t) && !LEAFY.has(t)) return rushFloor(yy);
   }
-  return 2;
+  return rushFloor(2);
 }
+// Boss Rush: under an arena there is only void, so the "ground" never drops below the arena's floor (otherwise the Eater
+// and the Desert Scourge, which swim just under the ground, dive to the bottom of the world and never come back up)
+function rushFloor(y) { return RUSH.on && RA.key ? Math.max(y, ARENAS[RA.key].y + 1) : y; }
 function updateBurrower(m, dt, T, chasing, dx, dy, dz, d2, d3) {
   const gy = groundTop(m.x, m.y, m.z);
   let tx = 0, ty = 0, tz = 0, sp = 0;
