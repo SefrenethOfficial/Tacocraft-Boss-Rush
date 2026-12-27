@@ -14,7 +14,7 @@ The main game is at https://github.com/SefrenethOfficial/Tacocraft.
   - Your Life Crystals, Life Fruit and Mana are set to fit that point of the game.
 - You get a 3-second countdown, then the boss arrives.
 - **Die** and you go back to the kit screen for the same boss, so you can try a different kit.
-- Beat all 13 and you get your total time, the time for each boss and the kit you used. Your best time is shown on the title button.
+- Beat all 13 bosses and the finale and you get your total time, the time for each boss and the kit you used. Your best time is shown on the title button.
 - The clock only runs while you are playing, not while you are choosing a kit or loading.
 
 ## Secret: skip to any boss
@@ -45,6 +45,19 @@ The rush world is an empty void. Each boss has its own floating arena. You **can
 | 11 | Desert Scourge | The Sand Mesa: a thick floating mesa it swims through |
 | 12 | Hive Mind | The Rot Pits (Corruption): survive until its song ends (about 4½ minutes), and mind the pits |
 | 13 | The Slime Gods | The Gel Basin (Corruption): a big round basin with a raised rim |
+| 14 | The Pillars & God's Wrath | A real world with no caves (see below) |
+
+## The finale: the Pillars and God's Wrath
+
+The last stage is one bundle, and it is not fought on a floating arena. The game loads a **real world with no caves** (ordinary hills, forests and sea, but nothing hollowed out underground).
+
+- The four Pillars (Salsa, Salt, Cheese, Taco) stand in the corners of that world. A tracker shows the way to each.
+- Each Pillar drops its loot (Solar Eruption, Spearit, Solar armour, Wings of the Taco), which you keep for the rest of the stage.
+- When the last Pillar falls, God's Wrath comes, and then its second form.
+- If you die, the Pillars you already destroyed stay destroyed, and their loot is handed back with your new kit.
+- Beating it plays the game's ending, then shows your Boss Rush results.
+
+Music credits: "Taco's Collapse" is used with thanks to Caffeine813.
 
 ## The kits
 
